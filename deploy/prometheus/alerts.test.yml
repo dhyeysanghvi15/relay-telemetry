@@ -1,0 +1,75 @@
+rule_files: [alerts.yml]
+evaluation_interval: 5s
+tests:
+  - name: Worker downtime must last 15 seconds, then clear after one successful scrape
+    interval: 5s
+    input_series:
+      - series: 'up{job="relay",instance="worker:9091"}'
+        values: '1 0 0 0 0 1'
+    alert_rule_test:
+      - eval_time: 15s
+        alertname: RelayWorkerUnavailable
+        exp_alerts: []
+      - eval_time: 20s
+        alertname: RelayWorkerUnavailable
+        exp_alerts:
+          - exp_labels: {job: relay, instance: 'worker:9091', severity: critical}
+            exp_annotations:
+              summary: "Prometheus cannot scrape the Relay worker"
+              action: "Check worker logs and readiness. Compare Kafka group lag before and after recovery."
+      - eval_time: 25s
+        alertname: RelayWorkerUnavailable
+        exp_alerts: []
+
+  - name: An unhealthy database is distinct from an unreachable worker
+    interval: 5s
+    input_series:
+      - series: 'up{job="relay"}'
+        values: '1+0x5'
+      - series: 'relay_sink_up{job="relay"}'
+        values: '0+0x5'
+    alert_rule_test:
+      - eval_time: 20s
+        alertname: RelayWorkerUnavailable
+        exp_alerts: []
+      - eval_time: 20s
+        alertname: RelaySinkUnavailable
+        exp_alerts:
+          - exp_labels: {job: relay, severity: critical}
+            exp_annotations:
+              summary: "ClickHouse is unavailable to Relay"
+              action: "Check the database and its credentials before restarting the worker."
+
+  - name: Sustained quarantine at 10 percent raises a warning
+    interval: 5s
+    input_series:
+      - series: 'relay_records_total{job="relay",outcome="quarantined"}'
+        values: '0+1x24'
+      - series: 'relay_records_total{job="relay",outcome="accepted"}'
+        values: '0+9x24'
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: RelayExcessiveQuarantine
+        exp_alerts: []
+      - eval_time: 60s
+        alertname: RelayExcessiveQuarantine
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "More than 5% of processed deliveries are malformed"
+              action: "Review the quarantine table and recent schema changes."
+
+  - name: Idle or normal traffic must not fire a quarantine warning
+    interval: 5s
+    input_series:
+      - series: 'relay_records_total{job="relay",outcome="quarantined"}'
+        values: '0+0x12 2+2x12'
+      - series: 'relay_records_total{job="relay",outcome="accepted"}'
+        values: '0+0x12 108+108x12'
+    alert_rule_test:
+      - eval_time: 60s
+        alertname: RelayExcessiveQuarantine
+        exp_alerts: []
+      - eval_time: 120s
+        alertname: RelayExcessiveQuarantine
+        exp_alerts: []

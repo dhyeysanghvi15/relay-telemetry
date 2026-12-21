@@ -1,0 +1,11 @@
+apiVersion: 1
+datasources:
+  - name: Relay Prometheus
+    uid: relay-prom
+    type: prometheus
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    access: proxy
+    jsonData:
+      timeInterval: 5s

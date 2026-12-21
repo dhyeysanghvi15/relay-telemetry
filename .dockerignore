@@ -1,0 +1,9 @@
+**
+!go.mod
+!go.sum
+!cmd/
+cmd/*
+!cmd/stream/
+!cmd/stream/**
+!internal/
+!internal/**

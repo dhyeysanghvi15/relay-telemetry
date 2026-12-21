@@ -1,0 +1,29 @@
+groups:
+  - name: relay
+    rules:
+      - alert: RelayWorkerUnavailable
+        expr: up{job="relay"} == 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus cannot scrape the Relay worker"
+          action: "Check worker logs and readiness. Compare Kafka group lag before and after recovery."
+      - alert: RelaySinkUnavailable
+        expr: relay_sink_up{job="relay"} == 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "ClickHouse is unavailable to Relay"
+          action: "Check the database and its credentials before restarting the worker."
+      - alert: RelayExcessiveQuarantine
+        expr: |
+          sum(rate(relay_records_total{job="relay", outcome="quarantined"}[2m]))
+            / sum(rate(relay_records_total{job="relay"}[2m])) > 0.05
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 5% of processed deliveries are malformed"
+          action: "Review the quarantine table and recent schema changes."
