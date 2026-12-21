@@ -7,3 +7,7 @@ cmd/*
 !cmd/stream/**
 !internal/
 !internal/**
+!LICENSE
+!docs/
+docs/*
+!docs/third-party-notices.txt

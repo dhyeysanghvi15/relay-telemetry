@@ -96,3 +96,11 @@ For the browser tests, install Python 3.10+ and run `python3 -m pip install play
 This is a single-broker reliability lab. It assumes stable partitioning, immutable IDs and recovery within Kafka retention. Losing the broker volume can lose data. The two ClickHouse inserts and Kafka offset commit are separate operations. The synthetic schema is intentionally small and requires an adapter before it could represent a real audit source.
 
 [Worker CLI and configuration](cmd/stream/README.md) · [How to interpret the results](docs/validation.md) · [Deployment and operations](deploy/README.md)
+
+## Source material and license
+
+The [fixture generator](internal/event/event.go) creates all audit events locally. The [console image](docs/console.png) shows the included replay. All results in this README come from the published [benchmark procedure](docs/benchmark.md) and [recovery drills](docs/failure-drills.md).
+
+For the underlying delivery semantics, see the [Kafka design notes](https://kafka.apache.org/41/design/design/), [franz-go consumer API](https://pkg.go.dev/github.com/twmb/franz-go@v1.19.5/pkg/kgo), [ClickHouse ReplacingMergeTree documentation](https://clickhouse.com/docs/engines/table-engines/mergetree-family/replacingmergetree) and [Prometheus rule test format](https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/).
+
+Relay is available under the [MIT License](LICENSE). Dependencies retain their own licenses. See [third-party sources and versions](docs/third-party.md) and [notices for the worker binary](docs/third-party-notices.txt). The worker container includes both the project license and the notices.
