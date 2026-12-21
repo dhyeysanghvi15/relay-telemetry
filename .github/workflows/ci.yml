@@ -63,6 +63,9 @@ jobs:
       - uses: actions/checkout@v6
       - run: docker compose config --quiet
       - run: make ${{ matrix.drill }}
+      - name: Check benchmark accounting through Compose
+        if: matrix.drill == 'stack'
+        run: python3 scripts/benchmark.py -n 5000
       - name: Inspect the stack after a failure
         if: failure() && matrix.drill == 'stack'
         run: |

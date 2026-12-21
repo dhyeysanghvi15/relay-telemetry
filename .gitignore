@@ -1,4 +1,5 @@
 /bin/
+/stream
 /dist/
 /coverage.out
 /coverage.html
