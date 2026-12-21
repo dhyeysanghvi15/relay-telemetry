@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0e14">
+  <meta name="description" content="Replay synthetic security telemetry through four failure scenarios. Trace event flow, recovery and reconciliation one second at a time.">
+  <title>Relay · Security telemetry replay</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%230a151b'/%3E%3Cpath fill='%2350e4c2' d='M4 17 15 6h19L23 17zm2 17 11-11h19L25 34z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="sprites">
+  <symbol id="external" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 3.8a1 1 0 0 1 1.53-.85l13 8.2a1 1 0 0 1 0 1.7l-13 8.2A1 1 0 0 1 6 20.2Z"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4.5" d="M7.5 5v14M16.5 5v14"/></symbol>
+  <symbol id="again" viewBox="0 0 24 24"><path d="M3 5v6h6M3.3 11a8.8 8.8 0 1 1 2 7"/></symbol>
+  <symbol id="outage" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
+  <symbol id="redelivery" viewBox="0 0 24 24"><path d="M4 6h16l-4-4m4 16H4l4 4M2 10v4m20-4v4"/></symbol>
+  <symbol id="schema" viewBox="0 0 24 24"><path d="M9 4H6v6l-3 2 3 2v6h3m6-16h3v6l3 2-3 2v6h-3"/></symbol>
+  <symbol id="late" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M4 16v5h16v-5M12 3v12m-5-5 5 5 5-5"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="link" viewBox="0 0 24 24"><path d="m9 15 6-6m-4-1 3-3a4.25 4.25 0 1 1 6 6l-3 3m-4 2-3 3a4.25 4.25 0 1 1-6-6l3-3"/></symbol>
+</svg>
+<header>
+  <div class="wrap mast">
+    <div class="brand">
+      <svg viewBox="0 0 38 34" fill="none" aria-hidden="true">
+        <path d="M1 14 14 1h22L23 14Z" fill="#58e9c9"/>
+        <path d="M2 33 15 20h22L24 33Z" fill="#33bdaa"/>
+        <path d="M15 20h22l-6 6H9Z" fill="#58e9c9"/>
+      </svg>
+      Relay
+    </div>
+    <span class="product">Security telemetry</span>
+    <nav aria-label="Project">
+      <span class="recorded"><span>Recorded </span>lab replay</span>
+      <a class="source" href="https://github.com/dhyeysanghvi15/relay-telemetry" target="_blank" rel="noopener">View source <svg class="icon"><use href="#external"/></svg></a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <div id="loading" role="status">Loading recorded traces…</div>
+  <noscript>This interactive replay needs JavaScript. <a href="traces.json">Open the raw traces</a>.</noscript>
+  <div id="console" hidden>
+    <div class="title-row">
+      <h1>Incident replay</h1>
+      <div id="scenarios" class="segments" role="group" aria-label="Failure scenario"></div>
+    </div>
+    <p id="description" aria-live="polite"></p>
+    <div id="kpis" class="cards"></div>
+    <div class="panels">
+      <section class="box chart-box" aria-label="Interactive telemetry chart">
+        <div class="heading">
+          <h2>Pipeline activity</h2>
+          <div id="views" class="segments" role="group" aria-label="Chart view">
+            <button data-view="rate" aria-pressed="true">Throughput</button>
+            <button data-view="pending" aria-pressed="false">Backlog</button>
+            <button data-view="p95_ms" aria-pressed="false">Lag</button>
+          </div>
+        </div>
+        <div id="legend"></div>
+        <div class="plot" id="plot">
+          <svg id="chart" aria-hidden="true"></svg>
+          <div id="tooltip" hidden></div>
+        </div>
+        <div class="transport">
+          <button id="playback" class="play"></button>
+          <span class="clock"><strong id="clock"></strong> / <span id="duration"></span></span>
+          <input id="time" type="range" min="0" max="60" step="1" aria-label="Replay time in seconds">
+          <select aria-label="Playback speed" id="speed">
+            <option value="0.5">0.5×</option>
+            <option value="1">1×</option>
+            <option value="2" selected>2×</option>
+            <option value="4">4×</option>
+          </select>
+          <button id="reset" title="Return to start" aria-label="Return to start" class="reset"><svg class="icon"><use href="#again"/></svg></button>
+        </div>
+      </section>
+      <section class="box timeline">
+        <div class="heading">
+          <h2>Incident log</h2>
+          <button id="share" title="Copy link to this moment"><svg class="icon"><use href="#link"/></svg><span>Share</span></button>
+        </div>
+        <div id="log" aria-label="Jump to an event"></div>
+        <div class="jump"><button id="incident"></button><button id="recovery"></button></div>
+      </section>
+    </div>
+    <section class="box ledger">
+      <div class="heading">
+        <h2>Event reconciliation</h2>
+        <span id="status" role="status"></span>
+      </div>
+      <div class="reconcile">
+        <div>
+          <p class="explain">Every source ID has one destination. Retries count only once.</p>
+          <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div id="accounting"></div>
+        </div>
+        <div id="details"></div>
+      </div>
+      <details>
+        <summary>How to read these numbers</summary>
+        <p>Each trace comes from a deterministic Go simulation using synthetic audit events. A second on this timeline is a simulated second. These rates do not measure Kafka or ClickHouse performance.</p>
+        <p><strong>Source events</strong> count distinct IDs. Each one is either stored, quarantined for an invalid payload, or pending. Pending includes events still delayed in transit. Replayed duplicates never add to the unique total.</p>
+        <p><strong>Throughput</strong> compares new source IDs and newly resolved IDs per second. Resolved includes quarantined events. In the schema drift scenario, the chart compares source and stored events so you can see how many went to quarantine. The shaded interval marks the fault. Faint lines show the rest of the recording.</p>
+        <p><strong>p95 lag</strong> is the 95th percentile of end-to-end delivery time for IDs resolved in that second. A dash means no new receipts. Events that take more than five seconds count as late. <strong>Admin grants</strong> count synthetic privilege changes among stored events. Late arrivals, retries and grants are additional counters and should not be added to the source total.</p>
+      </details>
+    </section>
+    <footer>
+      <span>Relay &nbsp; / &nbsp; Synthetic audit events &nbsp; · &nbsp; 1 s samples</span>
+      <a href="traces.json" download="relay-traces.json"><svg class="icon"><use href="#download"/></svg>Download traces</a>
+    </footer>
+  </div>
+</main>
+</body>
+</html>
