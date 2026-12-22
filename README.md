@@ -2,8 +2,13 @@
 
 [![Verification](https://github.com/dhyeysanghvi15/relay-telemetry/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dhyeysanghvi15/relay-telemetry/actions/workflows/ci.yml)
 [![Publish replay](https://github.com/dhyeysanghvi15/relay-telemetry/actions/workflows/pages.yml/badge.svg)](https://github.com/dhyeysanghvi15/relay-telemetry/actions/workflows/pages.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-16796f)](LICENSE)
 
 **[Open the interactive demo ↗](https://dhyeysanghvi15.github.io/relay-telemetry/)** · [Run the stack](#run-the-stack) · [Failure drills](docs/failure-drills.md) · [Benchmarks](docs/benchmark.md)
+
+**Go · Kafka · ClickHouse · Prometheus · Grafana**
+
+In a [single-host benchmark](docs/benchmark.md), one worker verified a median of **25,959 event IDs per second** across three runs of 100,000 synthetic IDs. This measures publication through reconciliation. The interactive demo replays a separate simulation.
 
 A security team sees 10,000 events leave a producer and 10,000 rows land in storage. Could an admin policy change still be missing?
 
